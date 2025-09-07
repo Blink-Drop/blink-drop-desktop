@@ -2,11 +2,9 @@ package com.blinkdrop;
 
 import javax.jmdns.JmDNS;
 import javax.jmdns.ServiceInfo;
-import java.awt.*;
 import java.io.*;
 import java.net.*;
 import java.nio.file.*;
-import java.util.Collections;
 import java.util.Enumeration;
 
 public class Receiver {
@@ -14,11 +12,6 @@ public class Receiver {
     private volatile boolean running = false;
     private ServerSocket serverSocket;
     private JmDNS jmdns;
-    private TrayIcon trayIcon;
-
-    public Receiver(TrayIcon trayIcon) {
-        this.trayIcon = trayIcon;
-    }
 
     public void start() {
         int port = 0;
@@ -122,14 +115,10 @@ public class Receiver {
                     fileOut.write(buffer, 0, bytesRead);
                     totalRead += bytesRead;
                 }
+
                 System.out.println("Saved: " + outFile.getAbsolutePath());
 
-                if (trayIcon != null) {
-                    trayIcon.displayMessage("File Received: " + fileName,
-                            "Saved to Downloads folder.",
-                            TrayIcon.MessageType.INFO);
-                }
-
+                showMacNotification("File Received: " + fileName, "Saved to Downloads folder.");
             }
 
         } catch (IOException e) {
@@ -138,6 +127,16 @@ public class Receiver {
             try {
                 socket.close();
             } catch (IOException ignore) {}
+        }
+    }
+
+    private void showMacNotification(String title, String message) {
+        try {
+            new ProcessBuilder("osascript", "-e",
+                    "display notification \"" + message.replace("\"", "\\\"") + "\" with title \"" + title.replace("\"", "\\\"") + "\"")
+                    .start();
+        } catch (IOException e) {
+            e.printStackTrace();
         }
     }
 

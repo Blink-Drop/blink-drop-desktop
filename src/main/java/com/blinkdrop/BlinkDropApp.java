@@ -1,7 +1,5 @@
 package com.blinkdrop;
 
-import java.awt.*;
-import java.io.IOException;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -16,23 +14,16 @@ import javafx.stage.WindowEvent;
 public class BlinkDropApp extends Application {
 
     private Receiver receiverService;
-    private TrayIcon trayIcon;
     private boolean isRunning = false;
 
     public static void main(String[] args) {
-        Platform.setImplicitExit(false);
+        Platform.setImplicitExit(true);
         launch(args);
     }
 
     @Override
-    public void start(Stage primaryStage) throws Exception {
+    public void start(Stage primaryStage) {
         setupControlWindow(primaryStage);
-        if (SystemTray.isSupported()) {
-            setupTrayIcon();
-        } else {
-            System.err.println("System tray not supported!");
-            Platform.exit();
-        }
     }
 
     private void setupControlWindow(Stage primaryStage) {
@@ -78,35 +69,10 @@ public class BlinkDropApp extends Application {
         primaryStage.show();
     }
 
-    private void setupTrayIcon() throws IOException {
-        SystemTray tray = SystemTray.getSystemTray();
-        Image image = Toolkit.getDefaultToolkit().getImage(getClass().getResource("/icon.png"));
-
-        PopupMenu popup = new PopupMenu();
-        MenuItem exitItem = new MenuItem("Exit");
-        exitItem.addActionListener(e -> {
-            stopReceiverService();
-            Platform.exit();
-            tray.remove(trayIcon);
-            System.exit(0);
-        });
-        popup.add(exitItem);
-
-        trayIcon = new TrayIcon(image, "BlinkDrop Receiver", popup);
-        trayIcon.setImageAutoSize(true);
-        trayIcon.setToolTip("BlinkDrop is running...");
-
-        try {
-            tray.add(trayIcon);
-        } catch (AWTException e) {
-            System.err.println("TrayIcon could not be added.");
-        }
-    }
-
     private void startReceiverService() {
         if (receiverService == null) {
-            receiverService = new Receiver(trayIcon);
-            Thread receiverThread = new Thread(() -> receiverService.start());
+            receiverService = new Receiver();
+            Thread receiverThread = new Thread(receiverService::start);
             receiverThread.setDaemon(true);
             receiverThread.start();
         }
